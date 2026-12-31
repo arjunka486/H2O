@@ -1,0 +1,162 @@
+name: Android CI - CampusFit APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect Android project root
+        id: project
+        shell: bash
+        run: |
+          if [ -f "settings.gradle.kts" ] || [ -f "settings.gradle" ]; then
+            ROOT="."
+          else
+            FOUND="$(find . -maxdepth 3 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -print -quit)"
+            if [ -z "$FOUND" ]; then
+              echo "::error::Could not locate an Android project root (settings.gradle.kts or settings.gradle)."
+              exit 1
+            fi
+            ROOT="$(dirname "$FOUND")"
+          fi
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+          echo "Detected Android project root: $ROOT"
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK packages
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          set -o pipefail
+
+          sdkmanager "platform-tools"
+
+          AVAILABLE="$(sdkmanager --list 2>/dev/null || true)"
+          if echo "$AVAILABLE" | awk '{print $1}' | grep -qx "platforms;android-37.0"; then
+            PLATFORM_PKG="platforms;android-37.0"
+          else
+            PLATFORM_PKG="$(echo "$AVAILABLE" | awk '/^ *platforms;android-37/ {print $1}' | sort -V | tail -n 1)"
+          fi
+
+          if [ -z "$PLATFORM_PKG" ]; then
+            echo "::error::Android API 37 platform package was not found in the Android SDK repository."
+            exit 1
+          fi
+          echo "Installing $PLATFORM_PKG"
+          sdkmanager "$PLATFORM_PKG"
+
+          if echo "$AVAILABLE" | awk '{print $1}' | grep -qx "build-tools;37.0.0"; then
+            BUILD_TOOLS_PKG="build-tools;37.0.0"
+          else
+            BUILD_TOOLS_PKG="$(echo "$AVAILABLE" | awk '/^ *build-tools;3[67]\./ {print $1}' | sort -V | tail -n 1)"
+          fi
+
+          if [ -n "$BUILD_TOOLS_PKG" ]; then
+            echo "Installing $BUILD_TOOLS_PKG"
+            sdkmanager "$BUILD_TOOLS_PKG"
+          fi
+
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up Gradle with caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure executable Gradle Wrapper and check version
+        working-directory: ${{ steps.project.outputs.root }}
+        shell: bash
+        run: |
+          if [ ! -f "./gradlew" ]; then
+            echo "::error::gradlew is missing from project root."
+            exit 1
+          fi
+          chmod +x ./gradlew
+          ./gradlew --version
+
+      - name: Prepare debug signing keystore for CI runner
+        working-directory: ${{ steps.project.outputs.root }}
+        shell: bash
+        run: |
+          if [ ! -f "debug.keystore" ]; then
+            if [ -f "debug.keystore.base64" ]; then
+              echo "Restoring debug.keystore from debug.keystore.base64"
+              base64 --decode debug.keystore.base64 > debug.keystore
+            else
+              echo "Generating temporary Android debug keystore for CI build"
+              keytool -genkeypair -noprompt \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+      - name: Run unit tests
+        working-directory: ${{ steps.project.outputs.root }}
+        shell: bash
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build Debug APK
+        working-directory: ${{ steps.project.outputs.root }}
+        shell: bash
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Locate generated Debug APK
+        id: apk
+        working-directory: ${{ steps.project.outputs.root }}
+        shell: bash
+        run: |
+          APK_PATH=""
+          if [ -d "app/build/outputs/apk/debug" ]; then
+            APK_PATH="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+          fi
+          if [ -z "$APK_PATH" ]; then
+            APK_PATH="$(find . -path '*/build/outputs/apk/debug/*.apk' -type f | head -n 1)"
+          fi
+          if [ -z "$APK_PATH" ] || [ ! -s "$APK_PATH" ]; then
+            echo "::error::Debug APK generation failed: no non-empty APK found in build/outputs/apk/debug."
+            exit 1
+          fi
+          FULL_APK_PATH="${{ steps.project.outputs.root }}/${APK_PATH#./}"
+          echo "path=$FULL_APK_PATH" >> "$GITHUB_OUTPUT"
+          echo "Located Debug APK: $FULL_APK_PATH ($(du -h "$FULL_APK_PATH" | cut -f1))"
+
+      - name: Upload CampusFit-APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CampusFit-APK
+          path: ${{ steps.apk.outputs.path }}
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,82 @@
+<resources>
+    <string name="app_name">CampusFit</string>
+
+    <!-- Navigation -->
+    <string name="tab_today">Today</string>
+    <string name="tab_week">Week</string>
+
+    <!-- Today screen -->
+    <string name="today_label">TODAY</string>
+    <string name="active_minutes_unit">min</string>
+    <string name="goal_format">of %1$d min goal</string>
+    <string name="goal_reached">Goal reached</string>
+    <string name="goal_remaining_format">%1$d min left</string>
+    <string name="edit_goal_action">Edit goal</string>
+    <string name="edit_goal_content_description">Edit daily active minutes goal</string>
+    <string name="progress_ring_content_description">%1$d of %2$d active minutes, %3$d percent of daily goal</string>
+
+    <!-- Hydration -->
+    <string name="water_section_title">Water</string>
+    <string name="water_ml_format">%1$d mL</string>
+    <string name="water_add_250">+250 mL</string>
+    <string name="water_add_content_description">Add 250 millilitres of water</string>
+    <string name="water_undo">Undo</string>
+    <string name="water_undo_content_description">Undo last 250 millilitre drink today</string>
+    <string name="water_drinks_count_one">1 glass today</string>
+    <string name="water_drinks_count_other">%1$d glasses today</string>
+    <string name="water_drinks_none">Tap +250 mL between lectures</string>
+
+    <!-- Log activity CTA and sheet -->
+    <string name="log_activity">Log activity</string>
+    <string name="log_activity_sheet_title">Log activity</string>
+    <string name="activity_type_label">Activity</string>
+    <string name="minutes_label">Duration (minutes)</string>
+    <string name="minutes_hint">1 to 1440</string>
+    <string name="minutes_error_invalid">Enter a whole number from 1 to 1440.</string>
+    <string name="save_activity">Save activity</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Activity types -->
+    <string name="activity_walking">Walking</string>
+    <string name="activity_cycling">Cycling</string>
+    <string name="activity_badminton">Badminton</string>
+    <string name="activity_gym">Gym</string>
+    <string name="activity_other">Other</string>
+
+    <!-- Edit goal dialog -->
+    <string name="edit_goal_title">Daily goal</string>
+    <string name="edit_goal_label">Goal (minutes per day)</string>
+    <string name="edit_goal_error">Enter a positive whole number (1 to 1440).</string>
+    <string name="save_goal">Save goal</string>
+
+    <!-- Entries list -->
+    <string name="today_entries_title">Today\'s entries</string>
+    <string name="entries_count_one">1 entry</string>
+    <string name="entries_count_other">%1$d entries</string>
+    <string name="empty_today_title">No activities logged yet</string>
+    <string name="empty_today_subtitle">Add a quick walk, bike ride, or gym session between classes.</string>
+    <string name="delete_entry_content_description">Delete %1$s entry, %2$d minutes</string>
+    <string name="deleted_entry_message">Removed %1$s (%2$d min)</string>
+    <string name="undo_action">Undo</string>
+    <string name="minutes_value_format">%1$d min</string>
+
+    <!-- Week screen -->
+    <string name="week_label">LAST 7 DAYS</string>
+    <string name="week_total_title">Weekly active minutes</string>
+    <string name="week_daily_bars_title">Daily breakdown</string>
+    <string name="week_empty_banner">No activities logged in the last 7 days yet.</string>
+    <string name="week_bar_content_description">%1$s: %2$d active minutes%3$s</string>
+    <string name="week_bar_selected_suffix">, selected</string>
+    <string name="selected_day_entries_title">Entries</string>
+    <string name="selected_day_empty">No activities recorded on this day.</string>
+    <string name="selected_day_water_label">Water</string>
+    <string name="selected_day_today_tag">Today</string>
+
+    <!-- Clear all -->
+    <string name="clear_all_action">Clear all data</string>
+    <string name="clear_all_content_description">Clear all logged activities and water</string>
+    <string name="clear_all_dialog_title">Clear all data?</string>
+    <string name="clear_all_dialog_body">This removes every activity entry and water drink stored on this device. Your daily goal will remain unchanged.</string>
+    <string name="clear_all_confirm">Clear all</string>
+    <string name="cleared_all_message">All entries cleared</string>
+</resources>
