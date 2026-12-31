@@ -49,17 +49,15 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
 
       - name: Install required Android SDK packages
         shell: bash
         run: |
-          set +o pipefail
-          yes | sdkmanager --licenses > /dev/null
-          set -o pipefail
+          yes | sdkmanager --licenses > /dev/null || true
 
-          sdkmanager "platform-tools"
-
-          AVAILABLE="$(sdkmanager --list 2>/dev/null || true)"
+          AVAILABLE="$(sdkmanager --list)"
           if echo "$AVAILABLE" | awk '{print $1}' | grep -qx "platforms;android-37.0"; then
             PLATFORM_PKG="platforms;android-37.0"
           else
@@ -79,10 +77,12 @@ jobs:
             BUILD_TOOLS_PKG="$(echo "$AVAILABLE" | awk '/^ *build-tools;3[67]\./ {print $1}' | sort -V | tail -n 1)"
           fi
 
-          if [ -n "$BUILD_TOOLS_PKG" ]; then
-            echo "Installing $BUILD_TOOLS_PKG"
-            sdkmanager "$BUILD_TOOLS_PKG"
+          if [ -z "$BUILD_TOOLS_PKG" ]; then
+            echo "::error::Compatible Android build-tools (36.x/37.x) package was not found."
+            exit 1
           fi
+          echo "Installing $BUILD_TOOLS_PKG"
+          sdkmanager "$BUILD_TOOLS_PKG"
 
       - name: Validate Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v4
@@ -94,11 +94,10 @@ jobs:
         working-directory: ${{ steps.project.outputs.root }}
         shell: bash
         run: |
-          if [ ! -f "./gradlew" ]; then
-            echo "::error::gradlew is missing from project root."
-            exit 1
-          fi
-          chmod +x ./gradlew
+          test -f gradlew || { echo "::error::gradlew is missing from project root."; exit 1; }
+          test -f gradle/wrapper/gradle-wrapper.jar || { echo "::error::gradle-wrapper.jar is missing."; exit 1; }
+          test -f gradle/wrapper/gradle-wrapper.properties || { echo "::error::gradle-wrapper.properties is missing."; exit 1; }
+          chmod +x gradlew
           ./gradlew --version
 
       - name: Prepare debug signing keystore for CI runner
